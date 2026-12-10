@@ -154,6 +154,7 @@
     .bg-slate-900\/50 { background-color: rgba(15, 23, 42, 0.5); }
     .bg-slate-900\/70 { background-color: rgba(15, 23, 42, 0.7); }
     .bg-indigo-50 { background-color: #eef2ff; }
+    .bg-indigo-100 { background-color: #e0e7ff; }
     .bg-indigo-600 { background-color: #4f46e5; }
     .bg-amber-50 { background-color: #fffbeb; }
     .bg-amber-100 { background-color: #fef3c7; }
@@ -469,6 +470,33 @@
         <div id="detail-howto" class="text-slate-700 text-sm sm:text-base leading-relaxed whitespace-pre-line"></div>
       </div>
 
+      <!-- Expansions Section -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 7.5l-9-5.25L3 7.5m18 0l-9 5.25m9-5.25v9l-9 5.25M3 7.5l9 5.25M3 7.5v9l9 5.25m0-9v9" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Expansions</h3>
+              <p class="text-xs text-slate-500">Expansion packs &amp; add-ons we own</p>
+            </div>
+          </div>
+          <span id="expansions-count" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">0 expansions</span>
+        </div>
+
+        <form id="add-expansion-form" class="flex flex-col sm:flex-row gap-2">
+          <input id="new-expansion-input" type="text" placeholder="Add an expansion (e.g., Seafarers — adds ships &amp; 5–6 players)..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-indigo-500 outline-none text-sm transition" required />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition shrink-0">
+            + Add Expansion
+          </button>
+        </form>
+
+        <ul id="expansions-list" class="space-y-2.5"></ul>
+      </div>
+
       <!-- House Rules Section -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
         <div class="flex items-center justify-between gap-2">
@@ -613,6 +641,21 @@
       <div class="flex justify-end gap-2">
         <button id="cancel-delete-btn" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
         <button id="confirm-delete-btn" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DUPLICATE GAME WARNING MODAL -->
+  <div id="duplicate-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl p-5 space-y-4">
+      <div class="space-y-1.5">
+        <h3 class="text-lg font-bold text-slate-900">Game Already Exists</h3>
+        <p id="duplicate-modal-text" class="text-sm text-slate-600"></p>
+      </div>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button id="dup-cancel-btn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="dup-add-anyway-btn" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50">Add Anyway</button>
+        <button id="dup-open-existing-btn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Open Existing</button>
       </div>
     </div>
   </div>
@@ -859,6 +902,10 @@
         houseRulesCount: document.getElementById('house-rules-count'),
         addRuleForm: document.getElementById('add-rule-form'),
         newRuleInput: document.getElementById('new-rule-input'),
+        expansionsCount: document.getElementById('expansions-count'),
+        addExpansionForm: document.getElementById('add-expansion-form'),
+        newExpansionInput: document.getElementById('new-expansion-input'),
+        expansionsList: document.getElementById('expansions-list'),
         houseRulesList: document.getElementById('house-rules-list'),
 
         // Game Modal
@@ -887,6 +934,11 @@
         deleteModal: document.getElementById('delete-modal'),
         deleteModalText: document.getElementById('delete-modal-text'),
         cancelDeleteBtn: document.getElementById('cancel-delete-btn'),
+        duplicateModal: document.getElementById('duplicate-modal'),
+        duplicateModalText: document.getElementById('duplicate-modal-text'),
+        dupCancelBtn: document.getElementById('dup-cancel-btn'),
+        dupAddAnywayBtn: document.getElementById('dup-add-anyway-btn'),
+        dupOpenExistingBtn: document.getElementById('dup-open-existing-btn'),
         confirmDeleteBtn: document.getElementById('confirm-delete-btn'),
 
         // Backup Modal
@@ -1122,7 +1174,8 @@
             const inTitle = g.title.toLowerCase().includes(q);
             const inDesc = (g.description || '').toLowerCase().includes(q);
             const inRules = (g.houseRules || []).some((r) => r.text.toLowerCase().includes(q));
-            if (!inTitle && !inDesc && !inRules) return false;
+            const inExpansions = (g.expansions || []).some((ex) => ex.text.toLowerCase().includes(q));
+            if (!inTitle && !inDesc && !inRules && !inExpansions) return false;
           }
 
           if (state.minPlayerSupport > 0) {
@@ -1279,6 +1332,7 @@
           : '<svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg>';
         els.detailFavLabel.textContent = game.favorite ? 'Favorited' : 'Favorite';
 
+        renderExpansions(game);
         renderHouseRules(game);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
@@ -1534,6 +1588,112 @@
         navigateToLibrary();
       });
 
+      function renderExpansions(game) {
+        const exps = game.expansions || [];
+        els.expansionsCount.textContent = `${exps.length} ${exps.length === 1 ? 'expansion' : 'expansions'}`;
+
+        if (exps.length === 0) {
+          els.expansionsList.innerHTML = `<li class="p-4 rounded-xl bg-slate-50 border border-dashed border-slate-200 text-sm text-slate-500 text-center">No expansion packs added yet.</li>`;
+          return;
+        }
+
+        els.expansionsList.innerHTML = exps.map((ex) => `
+          <li class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-3">
+            <div class="space-y-1 flex-1 min-w-0">
+              <p class="text-sm text-slate-800 leading-relaxed">${escapeHtml(ex.text)}</p>
+              ${ex.addedAt ? `<p class="text-[11px] text-slate-400">Added ${escapeHtml(ex.addedAt)}</p>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-edit-exp="${escapeHtml(ex.id)}" title="Edit expansion" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-white transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" />
+                </svg>
+              </button>
+              <button type="button" data-delete-exp="${escapeHtml(ex.id)}" title="Remove expansion" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-white transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+          </li>
+        `).join('');
+      }
+
+      // Expansions CRUD
+      els.addExpansionForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = els.newExpansionInput.value.trim();
+        if (!text) return;
+        const g = state.games.find((item) => item.id === state.selectedGameId);
+        if (!g) return;
+        if (!Array.isArray(g.expansions)) g.expansions = [];
+        const today = new Date().toISOString().slice(0, 10);
+        g.expansions.unshift({
+          id: 'ex-' + Date.now(),
+          text: text,
+          addedAt: today
+        });
+        els.newExpansionInput.value = '';
+        saveGames();
+        renderExpansions(g);
+        showToast('Expansion added');
+      });
+
+      els.expansionsList.addEventListener('click', (e) => {
+        const g = state.games.find((item) => item.id === state.selectedGameId);
+        if (!g) return;
+
+        const delBtn = e.target.closest('[data-delete-exp]');
+        if (delBtn) {
+          const eid = delBtn.getAttribute('data-delete-exp');
+          g.expansions = (g.expansions || []).filter((ex) => ex.id !== eid);
+          saveGames();
+          renderExpansions(g);
+          showToast('Expansion removed');
+          return;
+        }
+
+        const editBtn = e.target.closest('[data-edit-exp]');
+        if (editBtn) {
+          const eid = editBtn.getAttribute('data-edit-exp');
+          const exp = (g.expansions || []).find((ex) => ex.id === eid);
+          if (!exp) return;
+          const li = editBtn.closest('li');
+          li.innerHTML = `
+            <form data-save-exp-form="${escapeHtml(eid)}" class="w-full flex flex-col sm:flex-row gap-2">
+              <input type="text" value="${escapeHtml(exp.text)}" class="flex-1 px-3 py-2 rounded-lg border border-indigo-300 bg-white text-sm outline-none" required />
+              <div class="flex gap-1.5 justify-end">
+                <button type="button" data-cancel-exp-edit class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 bg-white">Cancel</button>
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Save</button>
+              </div>
+            </form>
+          `;
+          li.querySelector('input').focus();
+        }
+
+        const cancelBtn = e.target.closest('[data-cancel-exp-edit]');
+        if (cancelBtn) {
+          renderExpansions(g);
+        }
+      });
+
+      els.expansionsList.addEventListener('submit', (e) => {
+        const form = e.target.closest('[data-save-exp-form]');
+        if (!form) return;
+        e.preventDefault();
+        const eid = form.getAttribute('data-save-exp-form');
+        const newText = form.querySelector('input').value.trim();
+        const g = state.games.find((item) => item.id === state.selectedGameId);
+        if (!g || !newText) return;
+        const exp = (g.expansions || []).find((ex) => ex.id === eid);
+        if (exp) {
+          exp.text = newText;
+          saveGames();
+          renderExpansions(g);
+          showToast('Expansion updated');
+        }
+      });
+
       // House Rules CRUD
       els.addRuleForm.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -1694,12 +1854,50 @@
             favorite: false,
             createdAt: new Date().toISOString()
           };
-          state.games.unshift(newGame);
-          saveGames();
-          closeGameModal();
-          showToast(`Added "${title}"`);
-          navigateToGame(newGame.id);
+          const existingMatch = state.games.find((g) => g.title.trim().toLowerCase() === title.toLowerCase());
+          if (existingMatch) {
+            pendingNewGame = newGame;
+            pendingExistingId = existingMatch.id;
+            els.duplicateModalText.textContent = `"${existingMatch.title}" is already in your library. Open the existing page or add another copy?`;
+            els.duplicateModal.classList.remove('hidden');
+            return;
+          }
+          commitNewGame(newGame);
         }
+      });
+
+      let pendingNewGame = null;
+      let pendingExistingId = null;
+
+      function commitNewGame(newGame) {
+        state.games.unshift(newGame);
+        saveGames();
+        closeGameModal();
+        showToast(`Added "${newGame.title}"`);
+        navigateToGame(newGame.id);
+      }
+
+      els.dupCancelBtn.addEventListener('click', () => {
+        pendingNewGame = null;
+        pendingExistingId = null;
+        els.duplicateModal.classList.add('hidden');
+      });
+
+      els.dupAddAnywayBtn.addEventListener('click', () => {
+        const g = pendingNewGame;
+        pendingNewGame = null;
+        pendingExistingId = null;
+        els.duplicateModal.classList.add('hidden');
+        if (g) commitNewGame(g);
+      });
+
+      els.dupOpenExistingBtn.addEventListener('click', () => {
+        const eid = pendingExistingId;
+        pendingNewGame = null;
+        pendingExistingId = null;
+        els.duplicateModal.classList.add('hidden');
+        closeGameModal();
+        if (eid) navigateToGame(eid);
       });
 
       // Backup & Restore
