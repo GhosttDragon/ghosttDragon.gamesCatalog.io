@@ -48,6 +48,12 @@
     .min-w-0 { min-width: 0; }
     .min-w-\[200px\] { min-width: 200px; }
     .w-full { width: 100%; }
+    .w-2 { width: 0.5rem; }
+    .h-2 { height: 0.5rem; }
+    .bg-slate-300 { background-color: #cbd5e1; }
+    .bg-emerald-500 { background-color: #10b981; }
+    .border-emerald-200 { border-color: #a7f3d0; }
+    .text-emerald-800 { color: #065f46; }
     .w-4 { width: 1rem; }
     .w-5 { width: 1.25rem; }
     .w-6 { width: 1.5rem; }
@@ -314,10 +320,9 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <button id="open-backup-btn" type="button" title="Backup & Restore" class="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-          </svg>
+        <button id="open-backup-btn" type="button" title="Live Sync & Backup" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+          <span id="sync-status-label">Sync</span>
         </button>
         <button id="open-add-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -612,17 +617,52 @@
     </div>
   </div>
 
-  <!-- BACKUP / RESTORE MODAL -->
+  <!-- LIVE SYNC & BACKUP MODAL -->
   <div id="backup-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl p-5 space-y-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl p-5 space-y-4 max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-slate-900">Backup & Restore Library</h3>
+        <h3 class="text-lg font-bold text-slate-900">Live Sync & Backup</h3>
         <button id="close-backup-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700">✕</button>
       </div>
-      <p class="text-xs text-slate-500 leading-relaxed">
-        Your games and house rules save automatically on this device. Export a backup file anytime to transfer to another phone or keep a copy.
-      </p>
-      <div class="space-y-2.5">
+
+      <!-- Cloud Live Sync Section -->
+      <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-sm font-bold text-slate-900">Family Live Sync</span>
+          <span id="sync-modal-badge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">Local Only</span>
+        </div>
+        <p class="text-xs text-slate-500 leading-relaxed">
+          Connect a free <strong>Firebase Realtime Database</strong> URL so everyone in your family sees and edits the same live game list.
+        </p>
+        <form id="sync-config-form" class="space-y-2.5">
+          <div>
+            <label for="sync-db-url" class="block text-xs font-semibold text-slate-700 mb-1">Firebase Database URL</label>
+            <input id="sync-db-url" type="url" placeholder="https://your-app-default-rtdb.firebaseio.com" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" required />
+          </div>
+          <div>
+            <label for="sync-room-id" class="block text-xs font-semibold text-slate-700 mb-1">Family Room Name</label>
+            <input id="sync-room-id" type="text" placeholder="e.g. powers-family" value="family-games" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-indigo-500" required />
+          </div>
+          <div class="flex gap-2">
+            <button type="submit" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              Connect & Sync
+            </button>
+            <button id="sync-disconnect-btn" type="button" class="hidden py-2 px-3 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition">
+              Disconnect
+            </button>
+          </div>
+        </form>
+        <div id="sync-connected-actions" class="hidden space-y-2 pt-2 border-t border-slate-200">
+          <button id="copy-invite-btn" type="button" class="w-full py-2 px-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition">
+            Copy Family Invite Link
+          </button>
+          <p id="sync-last-updated" class="text-[11px] text-slate-500 text-center"></p>
+        </div>
+      </div>
+
+      <!-- Local Backup Section -->
+      <div class="space-y-2 pt-1">
+        <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Manual File Backup</span>
         <button id="export-json-btn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
           Download Backup (.json)
         </button>
@@ -643,6 +683,7 @@
   <script>
     (function () {
       const STORAGE_KEY = 'family_tabletop_library_v1';
+      const SYNC_KEY = 'family_tabletop_sync_v1';
 
       const FILTER_OPTIONS = [
         { id: 'type:card', label: 'Card Game', group: 'type', value: 'card' },
@@ -855,6 +896,16 @@
         importJsonInput: document.getElementById('import-json-input'),
         resetDemoBtn: document.getElementById('reset-demo-btn'),
 
+        syncDot: document.getElementById('sync-dot'),
+        syncStatusLabel: document.getElementById('sync-status-label'),
+        syncModalBadge: document.getElementById('sync-modal-badge'),
+        syncConfigForm: document.getElementById('sync-config-form'),
+        syncDbUrl: document.getElementById('sync-db-url'),
+        syncRoomId: document.getElementById('sync-room-id'),
+        syncDisconnectBtn: document.getElementById('sync-disconnect-btn'),
+        syncConnectedActions: document.getElementById('sync-connected-actions'),
+        copyInviteBtn: document.getElementById('copy-invite-btn'),
+        syncLastUpdated: document.getElementById('sync-last-updated'),
         toast: document.getElementById('toast')
       };
 
@@ -874,12 +925,130 @@
         return JSON.parse(JSON.stringify(STARTER_GAMES));
       }
 
+      let syncConfig = null;
+      let syncPollTimer = null;
+      let lastSyncedJson = '';
+
+      function loadSyncConfig() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const invite = params.get('sync');
+          if (invite) {
+            const decoded = JSON.parse(atob(invite));
+            if (decoded && decoded.dbUrl && decoded.room) {
+              localStorage.setItem(SYNC_KEY, JSON.stringify(decoded));
+              history.replaceState(null, '', window.location.pathname + window.location.hash);
+              return decoded;
+            }
+          }
+          const raw = localStorage.getItem(SYNC_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function saveSyncConfig(cfg) {
+        syncConfig = cfg;
+        try {
+          if (cfg) localStorage.setItem(SYNC_KEY, JSON.stringify(cfg));
+          else localStorage.removeItem(SYNC_KEY);
+        } catch (e) {}
+        updateSyncUI();
+      }
+
+      function getSyncEndpoint() {
+        if (!syncConfig || !syncConfig.dbUrl || !syncConfig.room) return null;
+        const base = syncConfig.dbUrl.replace(/\/+$/, '');
+        const room = encodeURIComponent(syncConfig.room.trim().replace(/[^a-zA-Z0-9_-]/g, '-'));
+        return `${base}/rooms/${room}.json`;
+      }
+
+      function updateSyncUI() {
+        const connected = Boolean(getSyncEndpoint());
+        if (connected) {
+          els.syncDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          els.syncStatusLabel.textContent = 'Live';
+          els.syncModalBadge.textContent = 'Connected';
+          els.syncModalBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700';
+          els.syncDbUrl.value = syncConfig.dbUrl;
+          els.syncRoomId.value = syncConfig.room;
+          els.syncDisconnectBtn.classList.remove('hidden');
+          els.syncConnectedActions.classList.remove('hidden');
+        } else {
+          els.syncDot.className = 'w-2 h-2 rounded-full bg-slate-300';
+          els.syncStatusLabel.textContent = 'Sync';
+          els.syncModalBadge.textContent = 'Local Only';
+          els.syncModalBadge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600';
+          els.syncDisconnectBtn.classList.add('hidden');
+          els.syncConnectedActions.classList.add('hidden');
+        }
+      }
+
+      async function pushToCloud() {
+        const url = getSyncEndpoint();
+        if (!url) return;
+        try {
+          const payload = JSON.stringify({ games: state.games, updatedAt: new Date().toISOString() });
+          const res = await fetch(url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: payload
+          });
+          if (!res.ok) throw new Error('Sync write failed');
+          lastSyncedJson = JSON.stringify(state.games);
+          els.syncLastUpdated.textContent = 'Synced ' + new Date().toLocaleTimeString();
+        } catch (e) {
+          showToast('Cloud sync failed—saved locally on device.');
+        }
+      }
+
+      async function pullFromCloud(pushIfEmpty) {
+        const url = getSyncEndpoint();
+        if (!url) return;
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('Sync read failed');
+          const data = await res.json();
+          if (data && Array.isArray(data.games)) {
+            const incomingJson = JSON.stringify(data.games);
+            if (incomingJson !== lastSyncedJson) {
+              lastSyncedJson = incomingJson;
+              state.games = data.games;
+              try { localStorage.setItem(STORAGE_KEY, incomingJson); } catch (e) {}
+              if (state.selectedGameId) {
+                if (state.games.some((g) => g.id === state.selectedGameId)) {
+                  renderDetailView(state.selectedGameId);
+                } else {
+                  navigateToLibrary();
+                }
+              } else {
+                renderLibrary();
+              }
+            }
+            els.syncLastUpdated.textContent = 'Synced ' + new Date().toLocaleTimeString();
+          } else if (pushIfEmpty) {
+            await pushToCloud();
+          }
+        } catch (e) {
+          if (pushIfEmpty) showToast('Could not connect to Firebase URL. Check rules/URL.');
+        }
+      }
+
+      function startSyncPolling() {
+        if (syncPollTimer) clearInterval(syncPollTimer);
+        if (!getSyncEndpoint()) return;
+        pullFromCloud(true);
+        syncPollTimer = setInterval(() => pullFromCloud(false), 4000);
+      }
+
       function saveGames() {
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state.games));
         } catch (e) {
           showToast('Could not save to device storage (storage may be full).');
         }
+        pushToCloud();
       }
 
       let toastTimer = null;
@@ -1589,10 +1758,50 @@
         }
       });
 
+      // Sync Config Listeners
+      els.syncConfigForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const dbUrl = els.syncDbUrl.value.trim();
+        const room = els.syncRoomId.value.trim();
+        if (!dbUrl || !room) return;
+        saveSyncConfig({ dbUrl, room });
+        await pullFromCloud(true);
+        startSyncPolling();
+        showToast('Live sync connected!');
+      });
+
+      els.syncDisconnectBtn.addEventListener('click', () => {
+        if (syncPollTimer) clearInterval(syncPollTimer);
+        saveSyncConfig(null);
+        showToast('Disconnected from live sync');
+      });
+
+      els.copyInviteBtn.addEventListener('click', () => {
+        if (!syncConfig) return;
+        const token = btoa(JSON.stringify(syncConfig));
+        const inviteUrl = `${window.location.origin}${window.location.pathname}?sync=${encodeURIComponent(token)}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(inviteUrl).then(() => showToast('Invite link copied!')).catch(() => {
+            showToast('Copy failed—share URL manually.');
+          });
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = inviteUrl;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('Invite link copied!');
+        }
+      });
+
       // Init
       const jsWarn = document.getElementById('js-warning');
       if (jsWarn) jsWarn.style.display = 'none';
       state.games = loadGames();
+      syncConfig = loadSyncConfig();
+      updateSyncUI();
+      if (syncConfig) startSyncPolling();
       renderFilterChips();
       const initialHash = window.location.hash;
       if (initialHash.startsWith('#game/')) {
